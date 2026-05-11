@@ -273,6 +273,81 @@
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") closeMobileNav();
     });
+
+    setupTestimonialAutoScroll();
+  }
+
+  function setupTestimonialAutoScroll() {
+    const grid = document.querySelector(".testimonial-grid");
+    if (!grid) return;
+
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+
+    // Mouse drag to scroll
+    grid.addEventListener('mousedown', (e) => {
+      isDown = true;
+      startX = e.pageX - grid.offsetLeft;
+      scrollLeft = grid.scrollLeft;
+      grid.style.cursor = 'grabbing';
+      stopAutoScroll();
+    });
+    grid.addEventListener('mouseleave', () => {
+      isDown = false;
+      grid.style.cursor = 'grab';
+      startAutoScroll();
+    });
+    grid.addEventListener('mouseup', () => {
+      isDown = false;
+      grid.style.cursor = 'grab';
+      startAutoScroll();
+    });
+    grid.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      e.preventDefault();
+      const x = e.pageX - grid.offsetLeft;
+      const walk = (x - startX) * 2;
+      grid.scrollLeft = scrollLeft - walk;
+    });
+    grid.style.cursor = 'grab';
+
+    // Duplicate content for infinite loop making it a marquee
+    grid.innerHTML += grid.innerHTML;
+
+    // Continuous auto scroll marquee logic
+    let animationId;
+    let speed = 1.0; // Adjust scroll speed here
+    
+    const playScroll = () => {
+      if (!isDown) {
+        grid.scrollLeft += speed;
+        // If we've scrolled halfway (the original content length), reset to 0 seamlessly
+        if (grid.scrollLeft >= grid.scrollWidth / 2) {
+          grid.scrollLeft = 0;
+        }
+      }
+      animationId = requestAnimationFrame(playScroll);
+    };
+
+    const startAutoScroll = () => {
+      if (!animationId) {
+        animationId = requestAnimationFrame(playScroll);
+      }
+    };
+
+    const stopAutoScroll = () => {
+      cancelAnimationFrame(animationId);
+      animationId = null;
+    };
+
+    grid.addEventListener('mouseenter', stopAutoScroll);
+    grid.addEventListener('touchstart', stopAutoScroll, { passive: true });
+    
+    // For touch screens, restart after touch ends
+    grid.addEventListener('touchend', startAutoScroll, { passive: true });
+
+    startAutoScroll();
   }
 
   init();
